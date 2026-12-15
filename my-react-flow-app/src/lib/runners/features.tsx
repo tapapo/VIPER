@@ -1,6 +1,7 @@
 // File: src/lib/runners/features.tsx
 import { runSift, runSurf, runOrb, abs } from '../api';
-import { markStartThenRunning, updateNodeStatus, findInputImage } from './utils';
+import { producesNoImage } from '../nodeCatalog';
+import { findInputImage } from './utils';
 import type { Edge } from 'reactflow';
 import type { RFNode, SetNodes } from './utils';
 import type { CustomNodeData } from '../../types';
@@ -15,8 +16,7 @@ export async function runFeature(
   const getIncoming = (id: string) => edges.filter((e) => e.target === id);
 
   const fail = async (msg: string) => {
-    await updateNodeStatus(nodeId, 'fault', setNodes);
-    throw new Error(msg); 
+    throw new Error(msg);
   };
 
   const incoming = getIncoming(nodeId);
@@ -25,9 +25,7 @@ export async function runFeature(
   }
 
   const prevNode = nodes.find((n) => n.id === incoming[0].source);
-  const BAD_SOURCES = ['sift', 'surf', 'orb', 'bfmatcher', 'flannmatcher', 'otsu', 'snake', 'psnr', 'ssim', 'brisque', 'save-json', 'save-image'];
-
-  if (prevNode && BAD_SOURCES.includes(prevNode.type || '')) {
+  if (prevNode && producesNoImage(prevNode.type)) {
     const tool = prevNode.data.label || prevNode.type;
     return fail(`Invalid Input: Feature Extraction requires a raw Image source, not a '${tool}' result.`);
   }
@@ -44,11 +42,10 @@ export async function runFeature(
   switch (node.type) {
     case 'sift': prefix = 'SIFT'; runner = runSift; break;
     case 'surf': prefix = 'SURF'; runner = runSurf; break;
-    case 'orb':  prefix = 'ORB';  runner = runOrb; break;
-    default: return;
+    case 'orb': prefix = 'ORB'; runner = runOrb; break;
+    default: return fail(`Unknown Feature node type: ${node.type}`);
   }
 
-  await markStartThenRunning(nodeId, `Running ${prefix}`, setNodes);
 
   try {
     const params = node.data.payload?.params;
@@ -57,40 +54,45 @@ export async function runFeature(
     const num_keypoints = resp.num_keypoints ?? resp.kps_count ?? 0;
     const visUrl = resp.vis_url ? abs(resp.vis_url) : undefined;
 
-    const foundShape = resp?.json_data?.image?.original_shape 
-                    || resp?.image_shape 
-                    || resp?.shape;
+    const foundShape = resp?.json_data?.image?.original_shape
+      || resp?.image_shape
+      || resp?.shape;
+
+    const backendWarning = (resp?.feature_backend || resp?.json_data?.feature_backend) === 'SIFT_FALLBACK'
+      ? 'SURF unavailable; used SIFT fallback'
+      : undefined;
 
     setNodes((nds) =>
       nds.map((n) =>
         n.id === nodeId
           ? {
-              ...n,
-              data: {
-                ...n.data,
-                status: 'success',
-                description: `Found ${num_keypoints} keypoints`,
-                payload: {
-                  ...(n.data as CustomNodeData)?.payload,
-                  ...resp, 
-                  params,
-                  json: resp,
-                  json_url: resp.json_url,
-                  result_image_url: visUrl,
+            ...n,
+            data: {
+              ...n.data,
+              status: 'success',
+              description: backendWarning || `Found ${num_keypoints} keypoints`,
+              payload: {
+                ...(n.data as CustomNodeData)?.payload,
+                ...resp,
+                params,
+                json: resp,
+                json_url: resp.json_url,
+                result_image_url: visUrl,
+                vis_url: visUrl,
+                output_image: visUrl,
+                num_keypoints: num_keypoints,
+
+                image_shape: foundShape,
+
+                output: {
                   vis_url: visUrl,
-                  output_image: visUrl,
-                  num_keypoints: num_keypoints,
-                  
-                  image_shape: foundShape,
-                  
-                  output: {
-                    vis_url: visUrl,
-                    json_url: resp.json_url,
-                    num_keypoints: num_keypoints
-                  }
+                  json_url: resp.json_url,
+                  num_keypoints: num_keypoints
                 },
-              } as CustomNodeData,
-            }
+                result: { image: visUrl, preview: visUrl, json: resp.json_path ?? resp.json_url },
+              },
+            } as CustomNodeData,
+          }
           : n
       )
     );

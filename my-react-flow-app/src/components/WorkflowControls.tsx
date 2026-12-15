@@ -3,50 +3,21 @@ import React from 'react';
 
 interface WorkflowControlsProps {
   isRunning: boolean;
-  onStart: () => void;
-  onStop: () => void;
 }
 
-const WorkflowControls: React.FC<WorkflowControlsProps> = ({ isRunning, onStart, onStop }) => {
+const WorkflowControls: React.FC<WorkflowControlsProps> = ({ isRunning }) => {
   return (
-    <div className="bg-gray-800 p-3 border-b-2 border-gray-700 flex justify-between items-center px-6">
-      <div className="flex items-center space-x-3">
-        <div className={`w-3 h-3 rounded-full ${isRunning ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-        <span className="text-sm font-semibold text-gray-200">
-          Status:{' '}
-          <span className={`${isRunning ? 'text-green-400' : 'text-red-400'} font-bold`}>
+    <div className="viper-workflow-controls flex shrink-0 items-center">
+      <div className="flex items-center space-x-1.5">
+        <div className={`h-2 w-2 rounded-full ${isRunning ? 'bg-[var(--lab-teal)] animate-pulse' : 'bg-[var(--lab-danger)]'}`} />
+        <span className="text-xs font-medium text-[var(--lab-muted)]">
+          <span className="workflow-status-prefix hidden sm:inline">Status: </span>
+          <span className={`${isRunning ? 'text-[var(--lab-teal)]' : 'text-[var(--lab-danger)]'} font-semibold`}>
             {isRunning ? 'Running' : 'Stopped'}
           </span>
         </span>
       </div>
 
-      <div className="flex space-x-2">
-        <button
-          onClick={onStart}
-          disabled={isRunning}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-bold transition-all duration-200 shadow-md
-            ${isRunning ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 text-white transform hover:scale-105'}
-          `}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
-          </svg>
-          <span>Start</span>
-        </button>
-
-        <button
-          onClick={onStop}
-          disabled={!isRunning}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-bold transition-all duration-200 shadow-md
-            ${!isRunning ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-red-600 hover:bg-red-700 text-white transform hover:scale-105'}
-          `}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clipRule="evenodd" />
-          </svg>
-          <span>Stop</span>
-        </button>
-      </div>
     </div>
   );
 };

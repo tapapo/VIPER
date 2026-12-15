@@ -4,17 +4,24 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
+    "dev": "vite --host localhost",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@types/axios": "^0.9.36",
-    "axios": "^1.13.2",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/extension-subscript": "^3.35.1",
+    "@tiptap/extension-superscript": "^3.35.1",
+    "@tiptap/extension-underline": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "dompurify": "^3.5.0",
     "lucide-react": "^0.563.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-router-dom": "^7.18.5",
     "reactflow": "^11.11.4",
     "sucrase": "^3.35.1"
   },

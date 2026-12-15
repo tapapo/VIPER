@@ -5,23 +5,10 @@ import Modal from '../common/Modal';
 import { abs } from '../../lib/api'; 
 import { useNodeStatus } from '../../hooks/useNodeStatus';
 import { ParameterLoader } from '../ParameterLoader'; 
+import { SettingsSlidersIcon } from './SettingsSlidersIcon';
+import { NODE_DEFAULTS } from '../../lib/nodeDefaults';
 
-const SettingsSlidersIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="black" aria-hidden="true">
-    <g strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4}>
-      <path d="M3 7h18" /><circle cx="9" cy="7" r="3.4" fill="white" />
-      <path d="M3 17h18" /><circle cx="15" cy="17" r="3.4" fill="white" />
-    </g>
-  </svg>
-);
-
-const DEFAULT_SIFT = {
-  nfeatures: 500,
-  nOctaveLayers: 3,
-  contrastThreshold: 0.04,
-  edgeThreshold: 10,
-  sigma: 1.6,
-};
+const DEFAULT_SIFT = { ...NODE_DEFAULTS.sift };
 type Params = typeof DEFAULT_SIFT;
 
 const ALLOWED_SIFT_KEYS = [
@@ -147,7 +134,7 @@ const SiftNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
           </button>
           
           <span className="relative inline-flex items-center group">
-            <button onClick={handleOpen} className="h-5 w-5 rounded-full bg-white flex items-center justify-center shadow ring-2 ring-gray-500/60 transition focus-visible:outline-none cursor-pointer hover:bg-gray-100 active:scale-95">
+            <button aria-label="Open SIFT settings" onClick={handleOpen} className="h-5 w-5 rounded-full bg-white flex items-center justify-center shadow ring-2 ring-gray-500/60 transition focus-visible:outline-none cursor-pointer hover:bg-gray-100 active:scale-95">
               <SettingsSlidersIcon className="h-3.5 w-3.5" />
             </button>
             <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg ring-1 ring-black/20 transition-opacity duration-150 group-hover:opacity-100 z-50 font-normal">Settings<span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" /></span>
@@ -161,11 +148,11 @@ const SiftNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
         <p className="text-sm text-gray-300 break-words leading-relaxed">{caption}</p>
       </div>
 
-      <div className="border-t-2 border-gray-700 p-2 text-sm font-medium">
-        <div className="flex justify-between items-center py-1"><span className="text-red-400">start</span><div className={statusDot(data?.status === 'start', 'bg-red-500')} /></div>
-        <div className="flex justify-between items-center py-1"><span className="text-cyan-400">running</span><div className={statusDot(data?.status === 'running', 'bg-cyan-400 animate-pulse')} /></div>
-        <div className="flex justify-between items-center py-1"><span className="text-green-400">success</span><div className={statusDot(isSuccess, 'bg-green-500')} /></div>
-        <div className="flex justify-between items-center py-1"><span className="text-yellow-400">fault</span><div className={statusDot(isFault, 'bg-yellow-500')} /></div>
+      <div className="grid grid-cols-4 border-t-2 border-gray-700 px-1 pb-2 pt-1.5 text-xs font-medium">
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-red-400">start</span><div className={statusDot(data?.status === 'start', 'bg-red-500')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-cyan-400">running</span><div className={statusDot(data?.status === 'running', 'bg-cyan-400 animate-pulse')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-green-400">success</span><div className={statusDot(isSuccess, 'bg-green-500')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-yellow-400">fault</span><div className={statusDot(isFault, 'bg-yellow-500')} /></div>
       </div>
 
       <Modal open={open} title="SIFT Settings" onClose={handleClose}>
@@ -175,7 +162,7 @@ const SiftNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
             <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">nFeatures</label>
             <input 
               type="number" min="0" step="10"
-              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-green-400 font-mono outline-none focus:border-green-500" 
+              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-green-500" 
               value={form.nfeatures} 
               onChange={(e) => setForm((s: Params) => ({ ...s, nfeatures: Number(e.target.value) }))} 
             />
@@ -186,7 +173,7 @@ const SiftNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
             <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Octave Layers</label>
             <input 
               type="number" min="1"
-              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-green-400 font-mono outline-none focus:border-green-500" 
+              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-green-500" 
               value={form.nOctaveLayers} 
               onChange={(e) => setForm((s: Params) => ({ ...s, nOctaveLayers: Number(e.target.value) }))}
               onBlur={(e) => { if (Number(e.target.value) < 1) setForm(s => ({ ...s, nOctaveLayers: 1 })); }}
@@ -197,7 +184,7 @@ const SiftNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
             <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Sigma</label>
             <input 
               type="number" step="0.1" min="0.1"
-              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-green-400 font-mono outline-none focus:border-green-500" 
+              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-green-500" 
               value={form.sigma} 
               onChange={(e) => setForm((s: Params) => ({ ...s, sigma: Number(e.target.value) }))} 
               onBlur={(e) => { if (Number(e.target.value) < 0.1) setForm(s => ({ ...s, sigma: 0.1 })); }}
@@ -208,7 +195,7 @@ const SiftNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
             <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Contrast Th.</label>
             <input 
               type="number" step="0.01" min="0.01"
-              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-green-400 font-mono outline-none focus:border-green-500" 
+              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-green-500" 
               value={form.contrastThreshold} 
               onChange={(e) => setForm((s: Params) => ({ ...s, contrastThreshold: Number(e.target.value) }))} 
               onBlur={(e) => { if (Number(e.target.value) < 0.01) setForm(s => ({ ...s, contrastThreshold: 0.01 })); }}
@@ -219,7 +206,7 @@ const SiftNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
             <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Edge Th.</label>
             <input 
               type="number" min="1"
-              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-green-400 font-mono outline-none focus:border-green-500" 
+              className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-green-500" 
               value={form.edgeThreshold} 
               onChange={(e) => setForm((s: Params) => ({ ...s, edgeThreshold: Number(e.target.value) }))} 
               onBlur={(e) => { if (Number(e.target.value) < 1) setForm(s => ({ ...s, edgeThreshold: 1 })); }}

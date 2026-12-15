@@ -5,23 +5,10 @@ import Modal from '../common/Modal';
 import { abs } from '../../lib/api';
 import { useNodeStatus } from '../../hooks/useNodeStatus'; 
 import { ParameterLoader } from '../ParameterLoader'; 
+import { SettingsSlidersIcon } from './SettingsSlidersIcon';
+import { NODE_DEFAULTS } from '../../lib/nodeDefaults';
 
-const SettingsSlidersIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="black" aria-hidden="true">
-    <g strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4}>
-      <path d="M3 7h18" /><circle cx="9" cy="7" r="3.4" fill="white" />
-      <path d="M3 17h18" /><circle cx="15" cy="17" r="3.4" fill="white" />
-    </g>
-  </svg>
-);
-
-const DEFAULT_PARAMS = {
-  sigma_list: [15, 80, 250],
-  G: 5.0,
-  b: 25.0,
-  alpha: 125.0,
-  beta: 46.0
-};
+const DEFAULT_PARAMS = { ...NODE_DEFAULTS.msrcr };
 
 type Params = typeof DEFAULT_PARAMS;
 
@@ -140,7 +127,7 @@ const MSRCRNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
             {isRunning ? 'Running...' : '▶ Run'}
           </button>
           <span className="relative inline-flex items-center group">
-            <button onClick={() => setOpen(true)} className="h-5 w-5 rounded-full bg-white flex items-center justify-center shadow ring-2 ring-gray-500/60 transition hover:bg-gray-100 focus-visible:outline-none">
+            <button aria-label="Open MSRCR settings" onClick={() => setOpen(true)} className="h-5 w-5 rounded-full bg-white flex items-center justify-center shadow ring-2 ring-gray-500/60 transition hover:bg-gray-100 focus-visible:outline-none">
               <SettingsSlidersIcon />
             </button>
             <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 shadow-lg ring-1 ring-black/20 transition-opacity duration-150 group-hover:opacity-100 z-50 font-normal">Settings<span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" /></span>
@@ -154,11 +141,11 @@ const MSRCRNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
         <p className="text-sm text-gray-300 break-words leading-relaxed">{caption}</p>
       </div>
 
-      <div className="border-t-2 border-gray-700 p-2 text-sm font-medium">
-        <div className="flex justify-between items-center py-1"><span className="text-red-400">start</span><div className={statusDot(data?.status === 'start', 'bg-red-500')} /></div>
-        <div className="flex justify-between items-center py-1"><span className="text-cyan-400">running</span><div className={statusDot(data?.status === 'running', 'bg-cyan-400 animate-pulse')} /></div>
-        <div className="flex justify-between items-center py-1"><span className="text-green-400">success</span><div className={statusDot(isSuccess, 'bg-green-500')} /></div>
-        <div className="flex justify-between items-center py-1"><span className="text-yellow-400">fault</span><div className={statusDot(isFault, 'bg-yellow-500')} /></div>
+      <div className="grid grid-cols-4 border-t-2 border-gray-700 px-1 pb-2 pt-1.5 text-xs font-medium">
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-red-400">start</span><div className={statusDot(data?.status === 'start', 'bg-red-500')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-cyan-400">running</span><div className={statusDot(data?.status === 'running', 'bg-cyan-400 animate-pulse')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-green-400">success</span><div className={statusDot(isSuccess, 'bg-green-500')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-yellow-400">fault</span><div className={statusDot(isFault, 'bg-yellow-500')} /></div>
       </div>
 
       <Modal open={open} title="MSRCR Settings" onClose={() => setOpen(false)}>
@@ -168,7 +155,7 @@ const MSRCRNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
             <div className="col-span-2">
               <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Gaussian Scales (CSV)</label>
               <input 
-                className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-indigo-400 font-mono outline-none focus:border-indigo-500" 
+                className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-indigo-500" 
                 value={form.sigma_list.join(', ')} 
                 onChange={(e) => setForm(s => ({ ...s, sigma_list: e.target.value.split(',').map(v => Number(v.trim()) || 0) }))} 
                 onBlur={() => {
@@ -180,22 +167,22 @@ const MSRCRNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
 
             <div>
               <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Gain (G)</label>
-              <input type="number" step="0.1" min="0.1" className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-indigo-400 font-mono outline-none focus:border-indigo-500" value={form.G} onChange={(e) => setForm(s => ({ ...s, G: Number(e.target.value) }))} onBlur={(e) => setForm(s => ({...s, G: Math.max(0.1, Number(e.target.value))}))} />
+              <input type="number" step="0.1" min="0.1" className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-indigo-500" value={form.G} onChange={(e) => setForm(s => ({ ...s, G: Number(e.target.value) }))} onBlur={(e) => setForm(s => ({...s, G: Math.max(0.1, Number(e.target.value))}))} />
             </div>
 
             <div>
               <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Offset (b)</label>
-              <input type="number" className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-indigo-400 font-mono outline-none focus:border-indigo-500" value={form.b} onChange={(e) => setForm(s => ({ ...s, b: Number(e.target.value) }))} />
+              <input type="number" className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-indigo-500" value={form.b} onChange={(e) => setForm(s => ({ ...s, b: Number(e.target.value) }))} />
             </div>
 
             <div>
               <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Alpha</label>
-              <input type="number" min="1" className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-indigo-400 font-mono outline-none focus:border-indigo-500" value={form.alpha} onChange={(e) => setForm(s => ({ ...s, alpha: Number(e.target.value) }))} onBlur={(e) => setForm(s => ({...s, alpha: Math.max(1.0, Number(e.target.value))}))} />
+              <input type="number" min="1" className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-indigo-500" value={form.alpha} onChange={(e) => setForm(s => ({ ...s, alpha: Number(e.target.value) }))} onBlur={(e) => setForm(s => ({...s, alpha: Math.max(1.0, Number(e.target.value))}))} />
             </div>
 
             <div>
               <label className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">Beta</label>
-              <input type="number" min="1" className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-indigo-400 font-mono outline-none focus:border-indigo-500" value={form.beta} onChange={(e) => setForm(s => ({ ...s, beta: Number(e.target.value) }))} onBlur={(e) => setForm(s => ({...s, beta: Math.max(1.0, Number(e.target.value))}))} />
+              <input type="number" min="1" className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-indigo-500" value={form.beta} onChange={(e) => setForm(s => ({ ...s, beta: Number(e.target.value) }))} onBlur={(e) => setForm(s => ({...s, beta: Math.max(1.0, Number(e.target.value))}))} />
             </div>
 
           </div>

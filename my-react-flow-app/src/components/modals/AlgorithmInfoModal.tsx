@@ -1,17 +1,17 @@
 // src/components/modals/AlgorithmInfoModal.tsx
 
 import { useState } from "react";
-import type { WorkflowTemplate } from "../../lib/workflowTemplates";
+import type { TemplateInfo } from "../../lib/templateInfo";
 
 interface Props {
-  template: WorkflowTemplate | null;
+  template: TemplateInfo | null;
   onClose: () => void;
 }
 
 export default function AlgorithmInfoModal({ template, onClose }: Props) {
-  if (!template) return null;
-
   const [lang, setLang] = useState<'en' | 'th'>('en');
+
+  if (!template) return null;
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99999] flex items-center justify-center">

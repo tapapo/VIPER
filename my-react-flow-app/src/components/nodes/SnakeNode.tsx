@@ -6,22 +6,23 @@ import Modal from '../common/Modal';
 import { getNodeImageUrl } from '../../lib/runners/utils';
 import { useNodeStatus } from '../../hooks/useNodeStatus'; 
 import { ParameterLoader } from '../ParameterLoader'; 
-
-const SettingsSlidersIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="black" aria-hidden="true">
-    <g strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4}>
-      <path d="M3 7h18" /><circle cx="9" cy="7" r="3.4" fill="white" />
-      <path d="M3 17h18" /><circle cx="15" cy="17" r="3.4" fill="white" />
-    </g>
-  </svg>
-);
+import { SettingsSlidersIcon } from './SettingsSlidersIcon';
+import { NODE_DEFAULTS } from '../../lib/nodeDefaults';
 
 const stopAll = (e: React.SyntheticEvent) => e.stopPropagation();
 const stopKeys: React.KeyboardEventHandler<HTMLInputElement | HTMLSelectElement> = (e) => {
   e.stopPropagation();
-  const k = e.key;
-  if (k === 'Backspace' || k === 'Delete' || k === 'Enter' || k === ' ') {}
 };
+
+const SNAKE_RESULT_PAYLOAD_KEYS = new Set([
+  'result_image_url',
+  'preview_url',
+  'overlay_url',
+  'mask_url',
+  'contour_points',
+  'iterations',
+  'json',
+]);
 
 type InitMode = 'circle' | 'point' | 'bbox';
 type Numish = number | string | null | undefined;
@@ -72,7 +73,7 @@ const Num = ({ label, value, onChange, step = 1, min, max, onBlur }: NumProps) =
       step={step}
       {...(min !== undefined ? { min } : {})}
       {...(max !== undefined ? { max } : {})}
-      className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-pink-400 font-mono outline-none focus:border-pink-500"
+      className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-pink-500"
       value={value ?? ''}
       onChange={(e) => { const raw = e.target.value; if (raw === '') onChange(''); else onChange(raw); }}
       onMouseDown={stopAll} onClick={stopAll} onDoubleClick={stopAll} onKeyDown={stopKeys}
@@ -86,7 +87,7 @@ const Select = ({ label, value, onChange, options }: SelectProps) => (
   <label className="block">
     <span className="block mb-1 font-bold text-gray-400 uppercase text-[10px] tracking-wider">{label}</span>
     <select
-      className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-pink-400 font-mono outline-none focus:border-pink-500"
+      className="nodrag w-full bg-gray-900 rounded border border-gray-700 p-2 text-white font-mono outline-none focus:border-pink-500"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onMouseDown={stopAll} onClick={stopAll} onDoubleClick={stopAll} onKeyDown={stopKeys}
@@ -96,13 +97,7 @@ const Select = ({ label, value, onChange, options }: SelectProps) => (
   </label>
 );
 
-const DEFAULT_PARAMS: Params = {
-  alpha: 0.2, beta: 0.2, gamma: 0.1, w_line: 0.0, w_edge: 1.0,
-  max_iterations: 250, gaussian_blur_ksize: 0, convergence: 0.001,
-  init_mode: 'circle', init_cx: null, init_cy: null, init_radius: null, init_points: 400,
-  from_point_x: null, from_point_y: null,
-  bbox_x1: null, bbox_y1: null, bbox_x2: null, bbox_y2: null
-};
+const DEFAULT_PARAMS: Params = { ...NODE_DEFAULTS.snake } as Params;
 
 const ALLOWED_SNAKE_KEYS = [
   'alpha', 'beta', 'gamma', 'w_line', 'w_edge', 
@@ -153,7 +148,11 @@ const SnakeNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
     if (isConnected && upstreamImage !== prevInputRef.current) {
       rf.setNodes((nds) => nds.map((n) => {
         if (n.id === id) {
-          const { result_image_url, preview_url, overlay_url, mask_url, contour_points, iterations, json, ...cleanPayload } = n.data.payload || {};
+          const cleanPayload = Object.fromEntries(
+            Object.entries(n.data.payload || {}).filter(
+              ([key]) => !SNAKE_RESULT_PAYLOAD_KEYS.has(key),
+            ),
+          );
           return {
             ...n,
             data: { ...n.data, status: 'idle', description: 'Input changed. Ready.', payload: cleanPayload }
@@ -172,9 +171,14 @@ const SnakeNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
   }, [data?.params, data?.payload?.params]);
 
   const [form, setForm] = useState<Params>(savedParams);
+  const formRef = useRef(form);
+
+  useEffect(() => {
+    formRef.current = form;
+  }, [form]);
   
   useEffect(() => {
-      if (JSON.stringify(savedParams) !== JSON.stringify(form)) {
+      if (JSON.stringify(savedParams) !== JSON.stringify(formRef.current)) {
           setForm(savedParams);
       }
   }, [savedParams]);
@@ -271,7 +275,7 @@ const SnakeNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
   if (selected) borderColor = 'border-pink-400 ring-2 ring-pink-500';
   else if (isRunning) borderColor = 'border-yellow-500 ring-2 ring-yellow-500/50';
 
-  const getImgCoords = (e: React.MouseEvent) => {
+  const getImgCoords = useCallback((e: React.MouseEvent) => {
     if (!imgRef.current) return null;
     const rect = imgRef.current.getBoundingClientRect();
     const scaleX = imgRef.current.naturalWidth / rect.width;
@@ -280,7 +284,7 @@ const SnakeNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
       x: Math.round((e.clientX - rect.left) * scaleX),
       y: Math.round((e.clientY - rect.top) * scaleY)
     };
-  };
+  }, []);
 
   const onImgLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const img = e.currentTarget;
@@ -451,13 +455,13 @@ const SnakeNode = memo(({ id, data, selected }: NodeProps<CustomNodeData>) => {
         {displayImage && isEditing && form.init_mode === 'bbox' && <div className="text-[10px] text-gray-400 text-center mt-1">Drag to draw bounding box</div>}
       </div>
 
-      <div className="border-t-2 border-gray-700 p-2 text-sm font-medium">
-        <div className="flex justify-between items-center py-1"><span className="text-red-400">start</span><div className={statusDot(data?.status === 'start', 'bg-red-500')} /></div>
-        <div className="flex justify-between items-center py-1"><span className="text-cyan-400">running</span><div className={statusDot(data?.status === 'running', 'bg-cyan-400 animate-pulse')} /></div>
-        <div className="flex justify-between items-center py-1"><span className="text-green-400">success</span>
+      <div className="grid grid-cols-4 border-t-2 border-gray-700 px-1 pb-2 pt-1.5 text-xs font-medium">
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-red-400">start</span><div className={statusDot(data?.status === 'start', 'bg-red-500')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-cyan-400">running</span><div className={statusDot(data?.status === 'running', 'bg-cyan-400 animate-pulse')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-green-400">success</span>
            <div className={statusDot(isSuccess, 'bg-green-500')} />
         </div>
-        <div className="flex justify-between items-center py-1"><span className="text-yellow-400">fault</span><div className={statusDot(data?.status === 'fault', 'bg-yellow-500')} /></div>
+        <div className="flex flex-col-reverse items-center gap-1 py-1"><span className="text-yellow-400">fault</span><div className={statusDot(data?.status === 'fault', 'bg-yellow-500')} /></div>
       </div>
 
       <Modal open={open} title="Snake Settings" onClose={onClose}>

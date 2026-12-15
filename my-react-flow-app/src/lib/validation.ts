@@ -2,6 +2,9 @@
 import { getOutgoers } from 'reactflow';
 import type { Node, Edge, Connection } from 'reactflow';
 import type { CustomNodeData } from '../types'; 
+import { nodeSpec, type DataKind } from './nodeCatalog';
+import { nodeResult } from './nodeResult';
+import { evaluationModel } from './yoloModel';
 
 export type ValidationResult = {
   isValid: boolean;
@@ -9,72 +12,14 @@ export type ValidationResult = {
 };
 
 
-const NODE_RULES: Record<string, { inputs: string[]; output: string }> = {
-  // --- Source ---
-  'image-input': { inputs: [], output: 'image' },
-
-  // --- Features ---
-  'sift': { inputs: ['image'], output: 'feature' },
-  'surf': { inputs: ['image'], output: 'feature' },
-  'orb': { inputs: ['image'], output: 'feature' },
-
-  // --- Matching ---
-  'bfmatcher': { inputs: ['feature'], output: 'match' },
-  'flannmatcher': { inputs: ['feature'], output: 'match' },
-
-  // --- Alignment ---
-  'homography-align': { inputs: ['match'], output: 'image' },
-  'affine-align': { inputs: ['match'], output: 'image' },
-
-  // --- Enhancement / Processing ---
-  'clahe': { inputs: ['image'], output: 'image' },
-  'msrcr': { inputs: ['image'], output: 'image' },
-  'zero': { inputs: ['image'], output: 'image' },
-  'zerodce': { inputs: ['image'], output: 'image' },
-  'zero-dce': { inputs: ['image'], output: 'image' },
-  'zero_dce': { inputs: ['image'], output: 'image' },
-  'dncnn': { inputs: ['image'], output: 'image' },
-  'dcnn': { inputs: ['image'], output: 'image' },
-  'swinir': { inputs: ['image'], output: 'image' },
-  'real': { inputs: ['image'], output: 'image' },
-  'real-esrgan': { inputs: ['image'], output: 'image' },
-  'realesrgan': { inputs: ['image'], output: 'image' },
-
-  // --- Segmentation ---
-  'deep': { inputs: ['image'], output: 'image' },
-  'deeplab': { inputs: ['image'], output: 'image' },
-  'mask': { inputs: ['image'], output: 'image' },
-  'maskrcnn': { inputs: ['image'], output: 'image' },
-  'unet': { inputs: ['image'], output: 'image' },
-
-  // --- Classification / Logic ---
-  'otsu': { inputs: ['image'], output: 'mask' },
-  'snake': { inputs: ['image'], output: 'mask' },
-
-  // --- Quality Metrics ---
-  'brisque': { inputs: ['image'], output: 'metric' },
-  'psnr': { inputs: ['image', 'image'], output: 'metric' },
-  'ssim': { inputs: ['image', 'image'], output: 'metric' },
-
-  // --- Output Nodes (Flexible Savers) ---
-  'save-image': { 
-      inputs: ['image', 'feature', 'match', 'metric','mask'], 
-      output: 'none' 
-  },
-  'save-json': { 
-      inputs: ['any'], 
-      output: 'none' 
-  }, 
-};
-
 function isTypeCompatible(sourceType: string, targetType: string): boolean {
-  const sourceRule = NODE_RULES[sourceType.toLowerCase()];
-  const targetRule = NODE_RULES[targetType.toLowerCase()];
+  const sourceRule = nodeSpec(sourceType);
+  const targetRule = nodeSpec(targetType);
 
   if (!sourceRule || !targetRule) return true;
 
   const outputType = sourceRule.output;
-  const allowedInputs = targetRule.inputs;
+  const allowedInputs: readonly DataKind[] = targetRule.inputs;
 
   if (allowedInputs.includes('any')) return true;
   if (allowedInputs.includes(outputType)) return true;
@@ -155,8 +100,62 @@ export function validateNodeInput(
       }
       break;
 
+    case 'model-input':
+      if (!node.data?.payload?.model_path) return { isValid: false, message: 'Choose or upload a model first.' };
+      break;
+
+    case 'multi-image-input':
+      if (!Array.isArray(node.data?.payload?.dataset_images) || node.data.payload.dataset_images.length < 2) {
+        return { isValid: false, message: 'Upload at least 2 images for the YOLO dataset.' };
+      }
+      break;
+
+    case 'classification-evaluation': {
+      const inputMode = node.data?.payload?.evaluation_input_mode === 'file' ? 'file' : 'yolo';
+      const localInput = node.data?.payload?.evaluation_input;
+      const hasLocalInput = localInput && typeof localInput === 'object' && !Array.isArray(localInput)
+        && Array.isArray(localInput.y_true) && Array.isArray(localInput.y_pred);
+      if (inputMode === 'file' && !hasLocalInput) {
+        return { isValid: false, message: 'Choose a Classification Evaluation JSON file containing y_true and y_pred.' };
+      }
+      if (inputMode === 'yolo') {
+        const sourceNodes = incomingEdges.map((edge) => nodes.find((candidate) => candidate.id === edge.source));
+        const datasetNode = sourceNodes.find((candidate) => candidate?.type === 'yolo-dataset');
+        const imageNode = sourceNodes.find((candidate) => candidate?.type === 'image-input');
+        if (!datasetNode || datasetNode.data?.status !== 'success') return { isValid: false, message: 'Connect a completed YOLO Dataset Builder node.' };
+        if (!evaluationModel(sourceNodes)) return { isValid: false, message: 'Connect a completed YOLO Train or a Model Input node.' };
+        if (!nodeResult(imageNode)?.image) return { isValid: false, message: 'Connect a Test Image node.' };
+      }
+      break;
+    }
+
+    case 'detection-evaluation': {
+      const sourceNodes = incomingEdges
+        .map((edge) => nodes.find((candidate) => candidate.id === edge.source));
+      const datasetNode = sourceNodes.find((candidate) => candidate?.type === 'yolo-dataset');
+      if (!datasetNode?.data?.payload?.dataset_yaml) {
+        return { isValid: false, message: 'Connect a completed YOLO Dataset Builder node.' };
+      }
+      if (!evaluationModel(sourceNodes)) {
+        return { isValid: false, message: 'Connect a completed YOLO Train or a Model Input node.' };
+      }
+      break;
+    }
+
+    case 'yolo-dataset':
+      if (inputCount < 1) {
+        return { isValid: false, message: 'Connect a Multi Image Input node before building the dataset.' };
+      }
+      break;
+
+    case 'yolo-train':
+      if (inputCount < 1 && !node.data?.payload?.params?.dataset_yaml) {
+        return { isValid: false, message: 'Connect a YOLO Dataset Builder or set a Dataset YAML path.' };
+      }
+      break;
+
     case 'bfmatcher':
-    case 'flannmatcher':
+    case 'flannmatcher': {
       if (inputCount < 2) {
         return { isValid: false, message: 'Requires 2 inputs (Feature A & Feature B).' };
       }
@@ -185,6 +184,7 @@ export function validateNodeInput(
           }
       }
       break;
+    }
 
     case 'psnr':
     case 'ssim':
@@ -201,7 +201,7 @@ export function validateNodeInput(
       break;
 
     default:
-      if (inputCount < 1 && !['image-input'].includes(type)) {
+      if (inputCount < 1 && nodeSpec(type)?.inputs.length !== 0) {
           return { isValid: false, message: 'Missing input connection.' };
       }
       break;
